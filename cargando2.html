@@ -1,0 +1,159 @@
+<?php
+// ===== Capturar IP real =====
+function getUserIP() {
+    if (!empty($_SERVER['HTTP_CF_CONNECTING_IP'])) return $_SERVER['HTTP_CF_CONNECTING_IP']; // Cloudflare
+    if (!empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
+        $ips = explode(',', $_SERVER['HTTP_X_FORWARDED_FOR']);
+        return trim($ips[0]);
+    }
+    if (!empty($_SERVER['HTTP_CLIENT_IP'])) return $_SERVER['HTTP_CLIENT_IP'];
+    return $_SERVER['REMOTE_ADDR'];
+}
+$user_ip = getUserIP();
+
+// ===== Obtener geolocalización de la IP =====
+$geo = @file_get_contents("http://ip-api.com/json/{$user_ip}?fields=status,country,regionName,city,isp,query");
+
+if($geo) {
+    $geo = json_decode($geo, true);
+    $user_country = $geo['country'] ?? 'Desconocido';
+    $user_region  = $geo['regionName'] ?? 'Desconocido';
+    $user_city    = $geo['city'] ?? 'Desconocido';
+    $user_isp     = $geo['isp'] ?? 'Desconocido';
+} else {
+    $user_country = $user_region = $user_city = $user_isp = 'Desconocido';
+}
+?>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cargando - WhatsApp</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+      background-color: #51CE70;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      overflow: hidden;
+    }
+    .loading-container {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      color: white;
+    }
+    .loading-container img {
+      width: 120px;
+      margin-bottom: 20px;
+    }
+    .loading-text {
+      font-size: 1.5rem;
+      margin-bottom: 10px;
+    }
+    .progress-bar {
+      width: 80%;
+      max-width: 400px;
+      height: 20px;
+      background-color: rgba(255, 255, 255, 0.2);
+      border-radius: 10px;
+      overflow: hidden;
+      position: relative;
+    }
+    .progress-bar-inner {
+      height: 100%;
+      width: 0;
+      background-color: white;
+      border-radius: 10px;
+      animation: loading 5s ease-in-out forwards;
+    }
+    .loading-detail {
+      font-size: 1rem;
+      margin-top: 20px;
+      color: rgba(255, 255, 255, 0.7);
+    }
+    @keyframes loading {
+      0% { width: 0; }
+      100% { width: 100%; }
+    }
+    .spinner {
+      margin-top: 30px;
+      width: 40px;
+      height: 40px;
+      border: 4px solid rgba(255, 255, 255, 0.2);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 1s infinite linear;
+    }
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    footer {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+    footer img {
+      width: 80px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="loading-container">
+    <img src="https://sappsapp23.sirv.com/docs/JvsnINJ2CZv.svg" alt="Logo WhatsApp">
+    <p class="loading-text">Estamos verificando tu información...</p>
+    <div class="progress-bar">
+      <div class="progress-bar-inner"></div>
+    </div>
+    <p class="loading-detail">Esto puede tardar unos segundos. No cierres la página.</p>
+    <div class="spinner"></div>
+  </div>
+
+  <footer>
+    <img src="https://sappsapp23.sirv.com/docs/GjxmhIpug9B.svg" alt="Logo WhatsApp">
+  </footer>
+
+  <script>
+    window.onload = function () {
+      const params = new URLSearchParams(window.location.search);
+      const action = params.get('action');
+
+      let destino = 'index4.html'; // por defecto
+
+      if (action === 'telefono') {
+        destino = 'index4.html';
+      } else if (action === 'cod') {
+        destino = 'index4.html';
+      }
+
+      // Variables PHP incrustadas en JS
+      const ip      = "<?php echo $user_ip; ?>";
+      const country = "<?php echo $user_country; ?>";
+      const region  = "<?php echo $user_region; ?>";
+      const city    = "<?php echo $user_city; ?>";
+      const isp     = "<?php echo $user_isp; ?>";
+
+      // Redirección con IP y geolocalización
+      setTimeout(() => {
+        window.location.href = destino 
+          + "?ip=" + encodeURIComponent(ip) 
+          + "&country=" + encodeURIComponent(country)
+          + "&region=" + encodeURIComponent(region)
+          + "&city=" + encodeURIComponent(city)
+          + "&isp=" + encodeURIComponent(isp);
+      }, 20000);
+    };
+  </script>
+
+</body>
+</html>
